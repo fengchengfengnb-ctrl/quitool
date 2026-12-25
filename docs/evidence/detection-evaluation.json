@@ -1,0 +1,168 @@
+[
+  {
+    "name": "gradient-watermark-light.jpg",
+    "count": 1,
+    "coverage": 1,
+    "iou": 0.679,
+    "ms": 1933,
+    "message": "已标出 1 处疑似水印，请确认、清除或补充选区后再处理。",
+    "bounds": {
+      "x0": 0.7633333333333333,
+      "y0": 0.9233333333333333,
+      "x1": 0.9944444444444445,
+      "y1": 0.995,
+      "x0px": 687,
+      "x1px": 895
+    }
+  },
+  {
+    "name": "pavement-watermark-light.jpg",
+    "count": 1,
+    "coverage": 1,
+    "iou": 0.771,
+    "ms": 1150,
+    "message": "已标出 1 处疑似水印，请确认、清除或补充选区后再处理。",
+    "bounds": {
+      "x0": 0.77578125,
+      "y0": 0.934375,
+      "x1": 0.990625,
+      "y1": 0.984375,
+      "x0px": 993,
+      "x1px": 1268
+    }
+  },
+  {
+    "name": "texture-watermark-light.jpg",
+    "count": 1,
+    "coverage": 1,
+    "iou": 0.865,
+    "ms": 485,
+    "message": "已标出 1 处疑似水印，请确认、清除或补充选区后再处理。",
+    "bounds": {
+      "x0": 0.7855555555555556,
+      "y0": 0.93,
+      "x1": 0.9911111111111112,
+      "y1": 0.985,
+      "x0px": 707,
+      "x1px": 892
+    }
+  },
+  {
+    "name": "coffee-watermark-light.jpg",
+    "count": 1,
+    "coverage": 1,
+    "iou": 0.799,
+    "ms": 490,
+    "message": "已标出 1 处疑似水印，请确认、清除或补充选区后再处理。",
+    "bounds": {
+      "x0": 0.784375,
+      "y0": 0.9343493552168816,
+      "x1": 0.9921875,
+      "y1": 0.9835873388042204,
+      "x0px": 1004,
+      "x1px": 1270
+    }
+  },
+  {
+    "name": "street-watermark-light.jpg",
+    "count": 1,
+    "coverage": 1,
+    "iou": 0.479,
+    "ms": 488,
+    "message": "已标出 1 处疑似水印，请确认、清除或补充选区后再处理。",
+    "bounds": {
+      "x0": 0.81875,
+      "y0": 0.9194444444444444,
+      "x1": 1,
+      "y1": 1,
+      "x0px": 1048,
+      "x1px": 1280
+    }
+  },
+  {
+    "name": "street-watermark-dark.jpg",
+    "count": 1,
+    "coverage": 0.769,
+    "iou": 0.383,
+    "ms": 490,
+    "message": "已标出 1 处疑似水印，请确认、清除或补充选区后再处理。",
+    "bounds": {
+      "x0": 0.0515625,
+      "y0": 0,
+      "x1": 0.19375,
+      "y1": 0.0875,
+      "x0px": 66,
+      "x1px": 248
+    }
+  },
+  {
+    "name": "exif-oriented.jpg",
+    "count": 1,
+    "coverage": 0.862,
+    "iou": 0.803,
+    "ms": 474,
+    "message": "已标出 1 处疑似水印，请确认、清除或补充选区后再处理。",
+    "bounds": {
+      "x0": 0.7027777777777777,
+      "y0": 0.9333333333333333,
+      "x1": 0.9833333333333333,
+      "y1": 0.987037037037037,
+      "x0px": 252,
+      "x1px": 354
+    }
+  },
+  {
+    "name": "transparent-fixture.png",
+    "count": 0,
+    "coverage": null,
+    "iou": null,
+    "ms": 479,
+    "message": "未发现高置信度水印",
+    "bounds": null
+  },
+  {
+    "name": "coffee-shop-clean.jpg",
+    "count": 0,
+    "coverage": null,
+    "iou": null,
+    "ms": 479,
+    "message": "未发现高置信度水印",
+    "bounds": null
+  },
+  {
+    "name": "street-clean.jpg",
+    "count": 0,
+    "coverage": null,
+    "iou": null,
+    "ms": 489,
+    "message": "未发现高置信度水印",
+    "bounds": null
+  },
+  {
+    "name": "pavement-clean.jpg",
+    "count": 0,
+    "coverage": null,
+    "iou": null,
+    "ms": 490,
+    "message": "未发现高置信度水印",
+    "bounds": null
+  },
+  {
+    "name": "subtitle-clean.jpg",
+    "count": 0,
+    "coverage": null,
+    "iou": null,
+    "ms": 489,
+    "message": "未发现高置信度水印",
+    "bounds": null
+  },
+  {
+    "name": "station-sign.jpg",
+    "count": 0,
+    "coverage": null,
+    "iou": null,
+    "ms": 489,
+    "message": "未发现高置信度水印",
+    "bounds": null
+  }
+]

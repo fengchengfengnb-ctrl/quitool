@@ -1,0 +1,16 @@
+Watermark-Detection-YOLO26-ONNX
+================================
+
+Project: https://huggingface.co/ayan4m1/Watermark-Detection-YOLO26-ONNX
+Base model: Ultralytics YOLO26
+License: AGPL-3.0 (as stated on the model card)
+Local file: public/models/watermark-detector-yolo26.onnx
+SHA-256: 86c2009fadd599bcd66d6242e7a7d75052bb00c872af594ac6986816b0f6b270
+
+The model is redistributed without modification. Its licence is AGPL-3.0;
+the complete licence text for this application is in the repository LICENSE
+file and in the source distribution of the deployed site.
+
+Source and licence links:
+- https://huggingface.co/ayan4m1/Watermark-Detection-YOLO26-ONNX
+- https://github.com/ultralytics/ultralytics/blob/main/LICENSE

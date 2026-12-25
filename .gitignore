@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.pnpm-store/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+
+/公共资料/
+/quitool-v1-dist.zip

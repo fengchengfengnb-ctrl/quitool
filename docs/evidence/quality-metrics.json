@@ -1,0 +1,43 @@
+{
+  "fixture": "pavement-watermark-light.jpg",
+  "clean_reference": "pavement-clean.jpg (same CC0 source saved separately)",
+  "note": "PSNR/MAE vs the separately JPEG-compressed clean reference favour smoothing on high-frequency stone; use them as diagnostics, not a sole quality ranking. Detail energy and visual inspection show the intended algorithm difference.",
+  "selection_px": {
+    "x0": 993,
+    "y0": 897,
+    "x1": 1268,
+    "y1": 945,
+    "width": 275,
+    "height": 48
+  },
+  "original_watermark": {
+    "psnr_vs_clean_db": 20.69,
+    "mae_vs_clean": 10.65,
+    "laplacian_detail": 67.22,
+    "detail_vs_clean_ratio": 1.04
+  },
+  "fast": {
+    "psnr_vs_clean_db": 19.48,
+    "mae_vs_clean": 20.1,
+    "laplacian_detail": 0.68,
+    "detail_vs_clean_ratio": 0.01
+  },
+  "fine": {
+    "psnr_vs_clean_db": 18.04,
+    "mae_vs_clean": 23.83,
+    "laplacian_detail": 33.23,
+    "detail_vs_clean_ratio": 0.51
+  },
+  "fast_vs_fine_mean_abs_difference": 13.16,
+  "speed_desktop_chrome_headless": {
+    "fast_worker_ui": "<0.05 s",
+    "fast_wall_click_to_result": 319,
+    "fine_worker_ui": "1.3 s",
+    "fine_wall_click_to_result": 2019,
+    "note": "Wall times include worker startup, image decode, result PNG encoding and UI; single run, warm browser process."
+  },
+  "selected_pixels_changed_outside": {
+    "fast": 0,
+    "fine": 0
+  }
+}
