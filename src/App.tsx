@@ -290,7 +290,14 @@ export default function App() {
           </div>
 
           <aside className="workspace-side" aria-label="修复与导出设置">
-            <ModeCard mode={mode} locked={locked} onChangeMode={setMode} />
+            <ModeCard
+              mode={mode}
+              locked={locked}
+              isProcessing={processingIds.has(current.id)}
+              hasSelection={current.selections.length > 0}
+              onProcess={() => void processCurrent()}
+              onChangeMode={setMode}
+            />
 
             <ExportCard
               settings={settings}

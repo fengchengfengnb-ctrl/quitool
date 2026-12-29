@@ -10,7 +10,6 @@ import {
   Pencil,
   Plus,
   RotateCcw,
-  Sparkles,
   SquareDashed,
   Trash2,
   Undo2,
@@ -723,7 +722,7 @@ export function EditorPanel({
             </div>
           )}
 
-          {item.selections.length === 0 && !comparing && item.detection === 'done' && !isProcessing && (
+          {item.selections.length === 0 && !comparing && item.detection === 'idle' && !isProcessing && (
             <div className="empty-selection-hint">
               <SquareDashed size={17} />
               <span>用框选或画笔标出水印位置</span>
@@ -766,65 +765,45 @@ export function EditorPanel({
       <div className="editor-foot">
         <div className="editor-hint">
           <Info size={15} />
-          <span>精细模式会在自动选区内尝试沿笔画修复。手动框选会修复整个矩形，遗漏处可用画笔补选。</span>
+          <span>手动框选会修复整个矩形，遗漏处可用画笔补选。</span>
         </div>
-        <div className="editor-actions">
-          {comparing ? (
-            <>
-              <div className="compare-slider">
-                <span>原图</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round(comparePos * 100)}
-                  onChange={(event) => setComparePos(Number(event.target.value) / 100)}
-                  aria-label="原图与修复结果对比位置"
-                />
-                <span>结果</span>
-              </div>
-              <button
-                type="button"
-                className="button large secondary"
-                onClick={() => onChangeView('edit')}
-              >
-                <Pencil size={17} />
-                返回修改
-              </button>
-            </>
-          ) : (
-            <>
-              {item.result && !isProcessing && (
+        {(comparing || (item.result && !isProcessing)) && (
+          <div className="editor-actions">
+            {comparing ? (
+              <>
+                <div className="compare-slider">
+                  <span>原图</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(comparePos * 100)}
+                    onChange={(event) => setComparePos(Number(event.target.value) / 100)}
+                    aria-label="原图与修复结果对比位置"
+                  />
+                  <span>结果</span>
+                </div>
                 <button
                   type="button"
                   className="button large secondary"
-                  onClick={() => onChangeView('compare')}
+                  onClick={() => onChangeView('edit')}
                 >
-                  <ChevronsLeftRight size={17} />
-                  查看结果
+                  <Pencil size={17} />
+                  返回修改
                 </button>
-              )}
+              </>
+            ) : (
               <button
                 type="button"
-                className="button large primary process-button"
-                onClick={onProcess}
-                disabled={
-                  locked ||
-                  item.selections.length === 0 ||
-                  isProcessing
-                }
-                title={
-                  item.selections.length === 0
-                    ? '请先框选或涂抹水印区域'
-                    : '只在本机处理当前图片'
-                }
+                className="button large secondary"
+                onClick={() => onChangeView('compare')}
               >
-                {isProcessing ? <LoaderCircle size={17} className="spin" /> : <Sparkles size={17} />}
-                {isProcessing ? '正在处理…' : item.result ? '重新处理' : '处理当前图片'}
+                <ChevronsLeftRight size={17} />
+                查看结果
               </button>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
         {comparing && item.result && (
           <div className="result-facts">
             已按{mode === 'fast' ? '快速模式' : '精细模式'}处理 · 用时 {resultDuration} · 选区外 0 像素改动

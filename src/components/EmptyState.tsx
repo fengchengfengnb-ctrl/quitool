@@ -32,7 +32,7 @@ export function EmptyState({ importingCount, onChoose }: EmptyStateProps) {
           <span>轻轻抹去。</span>
         </h1>
         <p className="hero-lede">
-          框选或涂抹，让画面回到干净的样子。识别、修复和导出，都只在你自己的浏览器里完成。
+          框选或涂抹，让画面回到干净的样子。选区、修复和导出，都只在你自己的浏览器里完成。
         </p>
       </div>
 
@@ -113,7 +113,7 @@ export function EmptyState({ importingCount, onChoose }: EmptyStateProps) {
         <span>全部在本机 · 首次按需加载模型</span>
       </div>
       <p className="hero-footnote">
-        自动识别和精细修复会按需加载本站的静态模型文件（约 10 MB / 30 MB），不会连接第三方服务，也不会发送你的图片。
+        精细修复会按需加载本站的静态模型文件（约 30 MB），不会连接第三方服务，也不会发送你的图片。
       </p>
     </main>
   );

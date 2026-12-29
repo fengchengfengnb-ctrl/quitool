@@ -8,6 +8,7 @@ import {
   compareResultToOriginal,
   drawRectOnImage,
   drawStrokeOnImage,
+  selectGradientWatermark,
   fixture,
   fixtureMetadata,
   getOverlayBounds,
@@ -16,14 +17,13 @@ import {
   selectThumb,
   setRangeValue,
   trackPageErrors,
-  waitForAllDetections,
   waitForCardCount,
-  waitForCurrentDetection,
+  waitForEditor,
 } from './helpers';
 
 const meta = fixtureMetadata();
 
-test('single image: automatic mark → fast repair → comparison → JPG/PNG download, all local', async ({
+test('single image: manual mark → fast repair → comparison → JPG/PNG download, all local', async ({
   page,
 }, testInfo) => {
   const errors = trackPageErrors(page);
@@ -41,12 +41,11 @@ test('single image: automatic mark → fast repair → comparison → JPG/PNG do
   await chooser.setFiles(fixture('gradient-watermark-light.jpg'));
 
   await waitForCardCount(page, 1);
-  await waitForCurrentDetection(page);
-  await expect(page.locator('.detection-row')).toContainText('已标出 1 处疑似水印');
-  await expect(page.locator('.selection-counter')).toContainText('1 个选区');
+  await expect(page.locator('.selection-counter')).toContainText('尚未选择');
+  await selectGradientWatermark(page);
   const bounds = await getOverlayBounds(page);
 
-  await page.getByRole('button', { name: '处理当前图片', exact: true }).click();
+  await page.getByRole('button', { name: '快速修复', exact: true }).click();
   await expect(page.locator('.stage-result')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.result-facts')).toContainText('快速模式');
   await expect(page.locator('.result-facts')).toContainText('选区外 0 像素改动');
@@ -84,7 +83,7 @@ test('single image: automatic mark → fast repair → comparison → JPG/PNG do
   expect(httpRequests.length).toBeGreaterThan(0);
   expect(httpRequests.every((request) => new URL(request.url).origin === origin)).toBe(true);
   expect(httpRequests.every((request) => request.method === 'GET')).toBe(true);
-  expect(httpRequests.some((request) => request.url.endsWith('/models/watermark-detector-yolo26.onnx'))).toBe(true);
+  expect(httpRequests.some((request) => request.url.endsWith('/models/watermark-detector-yolo26.onnx'))).toBe(false);
   expect(httpRequests.some((request) => request.url.endsWith('/models/migan.onnx'))).toBe(false);
   expect(errors).toEqual([]);
 });
@@ -94,9 +93,8 @@ test('editing tools: rectangle, brush size, undo, zoom and pan remain aligned', 
   await page.goto('/');
   await importViaInput(page, [fixture('gradient-watermark-light.jpg')]);
   await waitForCardCount(page, 1);
-  await waitForCurrentDetection(page);
+  await waitForEditor(page);
 
-  await page.getByRole('button', { name: '清空选区', exact: true }).click();
   await expect(page.locator('.selection-counter')).toContainText('尚未选择');
 
   await drawRectOnImage(page, 90, 70, 260, 190, 900, 600);
@@ -155,13 +153,14 @@ test('fine AI and fast modes produce distinct local results; changing mode inval
   await page.goto('/');
   await importViaInput(page, [fixture('pavement-watermark-light.jpg')]);
   await waitForCardCount(page, 1);
-  await waitForCurrentDetection(page);
+  await waitForEditor(page);
+  await drawRectOnImage(page, 998, 900, 1265, 945, 1280, 960);
   await expect(page.locator('.selection-counter')).toContainText('1 个选区');
   const bounds = await getOverlayBounds(page);
 
   await page.locator('[data-testid=mode-fine]').click();
   await expect(page.locator('.mode-dot')).toHaveText('精细模式');
-  await page.getByRole('button', { name: '处理当前图片', exact: true }).click();
+  await page.getByRole('button', { name: '精细修复', exact: true }).click();
   await expect(page.locator('.stage-result')).toBeVisible({ timeout: 60_000 });
   const fineFacts = await page.locator('.result-facts').innerText();
   expect(fineFacts).toContain('精细模式');
@@ -192,7 +191,7 @@ test('fine AI and fast modes produce distinct local results; changing mode inval
   await expect(page.locator('[data-testid=download-current]')).toBeDisabled();
   await expect(page.locator('.summary-stat.success strong')).toHaveText('0');
 
-  await page.getByRole('button', { name: '处理当前图片', exact: true }).click();
+  await page.getByRole('button', { name: '快速修复', exact: true }).click();
   await expect(page.locator('.stage-result')).toBeVisible({ timeout: 30_000 });
   const fastFacts = await page.locator('.result-facts').innerText();
   expect(fastFacts).toContain('快速模式');
@@ -213,25 +212,22 @@ test('batch reuse skips manual targets by default, can overwrite, and undoes all
   const names = ['batch-04.jpg', 'batch-05.jpg', 'batch-06.jpg'];
   await page.goto('/');
   await importViaInput(page, names.map((name) => fixture(`batch/${name}`)));
-  await waitForAllDetections(page, 3);
+  await waitForCardCount(page, 3);
   const dimensions = names.map((name) => {
     const entry = meta[`batch/${name}`] as { width: number; height: number };
     return entry;
   });
 
   await selectThumb(page, 0);
-  await page.getByRole('button', { name: '清空选区', exact: true }).click();
   await drawRectOnImage(page, 35, 35, 135, 135, dimensions[0].width, dimensions[0].height);
   await expect(page.locator('.selection-counter')).toContainText('1 个选区');
 
   await selectThumb(page, 1);
-  await page.getByRole('button', { name: '清空选区', exact: true }).click();
   await drawRectOnImage(page, 25, 25, 105, 105, dimensions[1].width, dimensions[1].height);
   await drawRectOnImage(page, 170, 45, 260, 125, dimensions[1].width, dimensions[1].height);
   await expect(page.locator('.selection-counter')).toContainText('2 个选区');
 
   await selectThumb(page, 2);
-  await page.getByRole('button', { name: '清空选区', exact: true }).click();
   await drawRectOnImage(page, 18, 18, 96, 96, dimensions[2].width, dimensions[2].height);
   await expect(page.locator('.selection-counter')).toContainText('1 个选区');
   const targetTwoBefore = await getOverlayBounds(page);
@@ -274,20 +270,14 @@ test('20 mixed-size images: reuse preview, per-image tweak, limited concurrency,
   ];
   await page.goto('/');
   await importViaInput(page, files);
-  await waitForAllDetections(page, 20, 180_000);
+  await waitForCardCount(page, 20);
 
   await selectThumb(page, 0);
-  const clear = page.getByRole('button', { name: '清空选区', exact: true });
-  if (Number(await page.locator('.thumb-card').nth(0).getAttribute('data-selection-count')) > 0) {
-    await clear.click();
-  }
   await drawRectOnImage(page, 325, 372, 557, 417, 560, 420);
   await expect(page.locator('.thumb-card').nth(0)).toHaveAttribute('data-selection-count', '1');
 
   for (let index = 1; index < 20; index += 1) {
     await selectThumb(page, index);
-    const count = Number(await page.locator('.thumb-card').nth(index).getAttribute('data-selection-count'));
-    if (count > 0) await clear.click();
     await expect(page.locator('.thumb-card').nth(index)).toHaveAttribute('data-selection-count', '0');
   }
   await selectThumb(page, 0);
@@ -380,15 +370,10 @@ test('transparent PNG: old watermark opacity is removed, PNG stays transparent, 
   await page.goto('/');
   await importViaInput(page, [fixture('transparent-fixture.png')]);
   await waitForCardCount(page, 1);
-  await waitForCurrentDetection(page);
-  if (Number(await page.locator('.thumb-card').nth(0).getAttribute('data-selection-count')) > 0) {
-    await page.getByRole('button', { name: '清空选区', exact: true }).click();
-  }
-  // The model intentionally has low confidence on this transparent sample;
-  // draw the known watermark region by hand.
+  await waitForEditor(page);
   await drawRectOnImage(page, 290, 275, 473, 310, 480, 320);
   await expect(page.locator('.selection-counter')).toContainText('1 个选区');
-  await page.getByRole('button', { name: '处理当前图片', exact: true }).click();
+  await page.getByRole('button', { name: '快速修复', exact: true }).click();
   await expect(page.locator('.stage-result')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.result-facts')).toContainText('选区外 0 像素改动');
 

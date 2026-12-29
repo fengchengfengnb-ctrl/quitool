@@ -3,21 +3,13 @@ import { clamp } from './selections';
 
 export const MAX_IMAGE_PIXELS = 64_000_000;
 export const MAX_FILE_BYTES = 100 * 1024 * 1024;
-export const DETECTION_MAX_SIDE = 1280;
 export const THUMBNAIL_MAX_SIDE = 260;
-
-export interface DetectionBitmap {
-  data: Uint8ClampedArray;
-  width: number;
-  height: number;
-}
 
 export interface PreparedImport {
   width: number;
   height: number;
   format: ItemFormat;
   thumbnail: Blob;
-  detection: DetectionBitmap;
 }
 
 interface DecodedSource {
@@ -142,26 +134,11 @@ export async function prepareImport(file: File, format: ItemFormat): Promise<Pre
     thumbContext.drawImage(source.image, 0, 0, thumbWidth, thumbHeight);
     const thumbnail = await canvasToBlob(thumbCanvas, 'image/jpeg', 0.84);
 
-    const detectionScale = Math.min(1, DETECTION_MAX_SIDE / Math.max(width, height));
-    const detectionWidth = Math.max(1, Math.round(width * detectionScale));
-    const detectionHeight = Math.max(1, Math.round(height * detectionScale));
-    const detectionCanvas = makeCanvas(detectionWidth, detectionHeight);
-    const detectionContext = detectionCanvas.getContext('2d', { willReadFrequently: true });
-    if (!detectionContext) throw new Error('当前浏览器不支持 Canvas');
-    detectionContext.imageSmoothingEnabled = true;
-    detectionContext.imageSmoothingQuality = 'high';
-    detectionContext.drawImage(source.image, 0, 0, detectionWidth, detectionHeight);
-    const detectionData = detectionContext.getImageData(0, 0, detectionWidth, detectionHeight);
     return {
       width,
       height,
       format,
       thumbnail,
-      detection: {
-        data: detectionData.data,
-        width: detectionWidth,
-        height: detectionHeight,
-      },
     };
   } finally {
     source.close();

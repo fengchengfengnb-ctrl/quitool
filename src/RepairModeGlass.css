@@ -1,0 +1,186 @@
+/* RepairModeGlass.css — Liquid Glass 材质层（仅材质，不含布局/尺寸/transform/裁切）
+ * 来源：已审核原型 quitool-glass-a73d.html 的实际玻璃材质 + 本地 glass.css 结构约定。
+ * 作用域：仅 .lg-track、.lg-thumb、.lg-thumb::before、.lg-thumb::after 及其状态变体。
+ * 约定：
+ *   - .lg-track 以 data-phase=idle|pressed|dragging|settling 驱动四阶段材质；
+ *   - .lg-thumb 的定位/尺寸/transform/裁剪由布局层负责，本文件只提供材质；
+ *   - .lg-thumb 需为定位元素（伪元素以其为包含块）；圆角默认胶囊，
+ *     可由 --lg-radius 统一覆写。
+ */
+
+.lg-track {
+  border-radius: var(--lg-radius, 999px);
+  background-color: #f2f2f76b;
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  box-shadow:
+    inset 0 0 0 1px #ffffff80,
+    inset 0 1px #ffffffa6,
+    inset 0 2px 7px #0000000f,
+    0 0 0 0.5px #3c3c4314,
+    0 1px 2px #0000000a;
+  transition: background-color 200ms ease-out;
+}
+
+/* 按压/拖动时外轨略沉，衬托通透胶囊 */
+.lg-track[data-phase="pressed"],
+.lg-track[data-phase="dragging"] {
+  background-color: #e8e8ef66;
+}
+
+.lg-thumb {
+  isolation: isolate;
+  border-radius: var(--lg-radius, 999px);
+  background-color: #f4f5f8db;
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  box-shadow:
+    0 0 0 0.5px #3c3c431f,
+    0 1px 2px #00000014,
+    0 3px 8px -4px #0000000f,
+    inset 0 0 0 1px #ffffff47,
+    inset 0 -1px 1px #0000000d;
+  transition:
+    background-color 160ms ease-out,
+    box-shadow 200ms ease-out;
+}
+
+/* 按下：更通透、轻微浮起柔影 */
+.lg-track[data-phase="pressed"] .lg-thumb {
+  background-color: #fdfdffa3;
+  box-shadow:
+    0 0 0 0.5px #3c3c431a,
+    0 1px 2px #0000000d,
+    0 5px 12px -5px #00000029,
+    inset 0 0 0 1px #ffffff3d,
+    inset 0 -1px 1px #0000000a;
+  transition-duration: 140ms, 160ms;
+}
+
+/* 拖动：最通透，柔影再浮起一点 */
+.lg-track[data-phase="dragging"] .lg-thumb {
+  background-color: #fdfdff8a;
+  box-shadow:
+    0 0 0 0.5px #3c3c4317,
+    0 1px 2px #0000000a,
+    0 7px 16px -5px #0000002e,
+    inset 0 0 0 1px #ffffff38,
+    inset 0 -1px 1px #00000008;
+  transition-duration: 140ms, 160ms;
+}
+
+/* 松手回落：中间态，稍慢的缓出曲线让阴影自然收回 */
+.lg-track[data-phase="settling"] .lg-thumb {
+  background-color: #f7f8fbbd;
+  box-shadow:
+    0 0 0 0.5px #3c3c431c,
+    0 1px 2px #0000000f,
+    0 4px 10px -5px #0000001a,
+    inset 0 0 0 1px #ffffff42,
+    inset 0 -1px 1px #0000000a;
+  transition-duration: 260ms, 280ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 材质伪元素：位于胶囊背景之上、文字与 .lg-lens 之下，不拦截事件 */
+.lg-thumb::before,
+.lg-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity 180ms ease-out;
+}
+
+/* 边缘高光：顶部镜面细线 + 内沿柔光，按下/拖动时显形 */
+.lg-thumb::before {
+  opacity: 0.45;
+  box-shadow:
+    inset 0 0 0 0.5px #ffffff8c,
+    inset 0 1px #fffffff2,
+    inset 0 3px 6px -3px #ffffff8c,
+    inset 0 -1px #ffffff59;
+}
+
+/* 克制的折射与色散：底部内收暗边 + 左暖右冷极窄色边 */
+.lg-thumb::after {
+  opacity: 0.35;
+  box-shadow:
+    inset 0 -2px 5px -3px #00000029,
+    inset 1.25px 0 2px -1px #ff694647,
+    inset -1.25px 0 2px -1px #4696ff52;
+}
+
+.lg-track[data-phase="pressed"] .lg-thumb::before,
+.lg-track[data-phase="pressed"] .lg-thumb::after {
+  opacity: 0.85;
+}
+
+.lg-track[data-phase="dragging"] .lg-thumb::before,
+.lg-track[data-phase="dragging"] .lg-thumb::after {
+  opacity: 1;
+}
+
+.lg-track[data-phase="settling"] .lg-thumb::before,
+.lg-track[data-phase="settling"] .lg-thumb::after {
+  opacity: 0.6;
+  transition-duration: 260ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 无 backdrop-filter 降级：提高不透明度，保住磨砂层次与可读性 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg-track {
+    background-color: #f2f2f7f0;
+  }
+  .lg-track[data-phase="pressed"],
+  .lg-track[data-phase="dragging"] {
+    background-color: #e8e8eff2;
+  }
+  .lg-thumb {
+    background-color: #f9f9fcf7;
+  }
+  .lg-track[data-phase="pressed"] .lg-thumb {
+    background-color: #fcfcfeeb;
+  }
+  .lg-track[data-phase="dragging"] .lg-thumb {
+    background-color: #fcfcfee6;
+  }
+  .lg-track[data-phase="settling"] .lg-thumb {
+    background-color: #fafafdf2;
+  }
+}
+
+/* 降低透明度偏好：关闭毛玻璃并改为近实色，保留高光与层次 */
+@media (prefers-reduced-transparency: reduce) {
+  .lg-track,
+  .lg-thumb {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .lg-track {
+    background-color: #f2f2f7f5;
+  }
+  .lg-track[data-phase="pressed"],
+  .lg-track[data-phase="dragging"] {
+    background-color: #e8e8eff7;
+  }
+  .lg-thumb,
+  .lg-track[data-phase="pressed"] .lg-thumb,
+  .lg-track[data-phase="dragging"] .lg-thumb,
+  .lg-track[data-phase="settling"] .lg-thumb {
+    background-color: #fcfcfefa;
+  }
+}
+
+/* 降低动态效果偏好：只保留状态切换，不做过渡 */
+@media (prefers-reduced-motion: reduce) {
+  .lg-track,
+  .lg-thumb,
+  .lg-thumb::before,
+  .lg-thumb::after {
+    transition: none;
+  }
+}

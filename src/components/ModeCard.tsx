@@ -1,77 +1,48 @@
-import { Info, LockKeyhole, Sparkles, Zap } from 'lucide-react';
+import { LoaderCircle, LockKeyhole } from 'lucide-react';
 import type { RepairMode } from '../types';
+import { RepairModeSwitch } from './RepairModeSwitch';
 
 interface ModeCardProps {
   mode: RepairMode;
   locked: boolean;
+  isProcessing: boolean;
+  hasSelection: boolean;
+  onProcess: () => void;
   onChangeMode: (mode: RepairMode) => void;
 }
 
-export function ModeCard({ mode, locked, onChangeMode }: ModeCardProps) {
+export function ModeCard({
+  mode, locked, isProcessing, hasSelection, onProcess, onChangeMode,
+}: ModeCardProps) {
   return (
     <section className="mode-card card" aria-labelledby="mode-card-title">
-      <div className="section-head compact">
-        <div>
-          <h3 id="mode-card-title">修复方式</h3>
-          <p>两种方式都在本机处理，按画面选择即可。</p>
-        </div>
+      <div className="section-head">
+        <h3 id="mode-card-title">修复方式</h3>
         <span className="mini-badge">
-          <LockKeyhole size={12} />
+          <LockKeyhole size={13} />
           本机
         </span>
       </div>
-
-      <div className="mode-options" role="radiogroup" aria-label="修复方式">
-        <button
-          type="button"
-          role="radio"
-          aria-checked={mode === 'fast'}
-          className={`mode-option ${mode === 'fast' ? 'selected' : ''}`}
-          onClick={() => onChangeMode('fast')}
-          disabled={locked}
-          data-testid="mode-fast"
-        >
-          <span className="mode-icon fast">
-            <Zap size={20} fill="currentColor" />
-          </span>
-          <span className="mode-copy">
-            <span className="mode-name">
-              快速
-              <small>秒级</small>
-            </span>
-            <span className="mode-desc">纯色、渐变和简单背景 · 轻量扩散修复</span>
-          </span>
-          <span className="radio-mark" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          role="radio"
-          aria-checked={mode === 'fine'}
-          className={`mode-option ${mode === 'fine' ? 'selected' : ''}`}
-          onClick={() => onChangeMode('fine')}
-          disabled={locked}
-          data-testid="mode-fine"
-        >
-          <span className="mode-icon fine">
-            <Sparkles size={20} />
-          </span>
-          <span className="mode-copy">
-            <span className="mode-name">
-              精细
-              <small>本机 AI</small>
-            </span>
-            <span className="mode-desc">石板路、地面反光、复杂纹理 · 纹理重建</span>
-          </span>
-          <span className="radio-mark" aria-hidden="true" />
-        </button>
+      <RepairModeSwitch mode={mode} busy={locked} confirm={onChangeMode} />
+      <div id="mode-description" role="status" data-testid="mode-description">
+        <div key={mode}>
+          {mode === 'fast'
+            ? '适合纯色、天空和渐变背景。'
+            : '适合石板、草地、建筑等复杂纹理，首次使用需加载约 30 MB 本机 AI 模型。'}
+        </div>
       </div>
-
-      <p className="card-note">
-        <Info size={14} />
-        <span>精细模式首次使用会加载约 30 MB 的本机纹理模型。切换修复方式后，旧结果会作废。</span>
-      </p>
+      <button
+        type="button"
+        className="button primary process-button"
+        data-testid="repair-button"
+        disabled={locked || !hasSelection}
+        aria-busy={isProcessing}
+        onClick={onProcess}
+        title={hasSelection ? '只在本机处理当前图片' : '请先框选或涂抹水印区域'}
+      >
+        {isProcessing && <LoaderCircle size={17} className="spin" />}
+        {isProcessing ? '修复中…' : mode === 'fine' ? '精细修复' : '快速修复'}
+      </button>
     </section>
   );
 }
-

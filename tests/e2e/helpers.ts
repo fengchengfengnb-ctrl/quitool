@@ -29,37 +29,16 @@ export async function waitForCardCount(page: Page, count: number): Promise<void>
   await expect(page.locator('.thumb-card')).toHaveCount(count, { timeout: 30_000 });
 }
 
-export async function waitForCurrentDetection(page: Page, timeout = 60_000): Promise<void> {
-  await page.waitForFunction(
-    () => {
-      const card = document.querySelector<HTMLElement>('.thumb-card[data-current="true"]');
-      return (
-        card !== null &&
-        card.getAttribute('data-detection') !== 'running' &&
-        card.getAttribute('data-detection') !== 'idle'
-      );
-    },
-    undefined,
-    { timeout },
-  );
+export async function waitForEditor(page: Page): Promise<void> {
+  await expect(page.locator('.image-stage')).toBeVisible();
+  await page.locator('.stage-image').first().evaluate((image: HTMLImageElement) => image.decode());
 }
 
-export async function waitForAllDetections(page: Page, count: number, timeout = 120_000): Promise<void> {
-  await waitForCardCount(page, count);
-  await page.waitForFunction(
-    (expected) => {
-      const cards = Array.from(document.querySelectorAll<HTMLElement>('.thumb-card'));
-      return (
-        cards.length === expected &&
-        cards.every((card) => {
-          const state = card.getAttribute('data-detection');
-          return state !== 'running' && state !== 'idle';
-        })
-      );
-    },
-    count,
-    { timeout },
-  );
+export async function selectGradientWatermark(page: Page): Promise<void> {
+  await waitForEditor(page);
+  await page.locator('.image-stage').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await drawRectOnImage(page, 690, 558, 890, 592, 900, 600);
+  await expect(page.locator('.selection-counter')).toContainText('1 个选区');
 }
 
 export async function selectThumb(page: Page, index: number): Promise<void> {

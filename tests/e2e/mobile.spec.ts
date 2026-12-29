@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import {
+  selectGradientWatermark,
   fixture,
   importViaInput,
   trackPageErrors,
-  waitForAllDetections,
   waitForCardCount,
-  waitForCurrentDetection,
+  waitForEditor,
 } from './helpers';
 
 test.use({
@@ -32,7 +32,7 @@ test('mobile layout keeps the toolbar at the bottom, avoids overflow and runs ba
   const chooser = await chooserPromise;
   await chooser.setFiles(fixture('gradient-watermark-light.jpg'));
   await waitForCardCount(page, 1);
-  await waitForCurrentDetection(page);
+  await waitForEditor(page);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 
@@ -46,8 +46,12 @@ test('mobile layout keeps the toolbar at the bottom, avoids overflow and runs ba
     fixture('pavement-watermark-light.jpg'),
     fixture('exif-oriented.jpg'),
   ]);
-  await waitForAllDetections(page, 3, 120_000);
-  await expect(page.locator('.thumb-card[data-selection-count="0"]')).toHaveCount(0);
+  await waitForCardCount(page, 3);
+  await expect(page.locator('.thumb-card[data-selection-count="0"]')).toHaveCount(3);
+  await selectGradientWatermark(page);
+  await page.getByTestId('open-apply').click();
+  await page.getByRole('button', { name: /应用选区/ }).click();
+  await expect(page.locator('.thumb-selection')).toHaveCount(3);
 
   await page.evaluate(() => {
     const holder = window as unknown as { __mobileMaxProcessing?: number; __mobileObserver?: MutationObserver };
@@ -86,8 +90,7 @@ test('touch gestures: one finger draws a selection, two fingers pinch-zoom witho
   await page.goto('/');
   await importViaInput(page, [fixture('gradient-watermark-light.jpg')]);
   await waitForCardCount(page, 1);
-  await waitForCurrentDetection(page);
-  await page.getByRole('button', { name: '清空选区', exact: true }).click();
+  await waitForEditor(page);
   await expect(page.locator('.selection-counter')).toContainText('尚未选择');
 
   const cdp = await context.newCDPSession(page);

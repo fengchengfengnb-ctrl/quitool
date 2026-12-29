@@ -8,7 +8,6 @@ import type {
   SelectionShape,
   ToastMessage,
 } from '../types';
-import { candidatesToSelections, type WatermarkCandidate } from '../lib/detection';
 import type { EngineResponse } from '../lib/engineProtocol';
 import {
   buildZip,
@@ -26,7 +25,6 @@ import {
   pixelsToPngBlob,
   prepareImport,
   validateImageFile,
-  type DetectionBitmap,
 } from '../lib/image';
 import {
   countMask,
@@ -80,13 +78,6 @@ interface RepairJob {
   cancel: () => void;
   fromBatch: boolean;
   batchToken: number;
-  itemId: string;
-}
-
-interface PendingDetectorJob {
-  jobId: string;
-  resolve: (candidates: WatermarkCandidate[]) => void;
-  reject: (error: Error) => void;
   itemId: string;
 }
 
@@ -167,10 +158,6 @@ export function useWorkspace() {
   const toastCounter = useRef(0);
   const [isExportingSingle, setIsExportingSingle] = useState(false);
 
-  const detectorWorkerRef = useRef<Worker | null>(null);
-  const pendingDetectorRef = useRef<PendingDetectorJob | null>(null);
-  const detectionChainRef = useRef<Promise<void>>(Promise.resolve());
-  const detectionDimsRef = useRef<Map<string, { width: number; height: number }>>(new Map());
   const activeRepairJobsRef = useRef<Map<string, RepairJob>>(new Map());
 
   const commitItems = useCallback((updater: (previous: ImageItem[]) => ImageItem[]) => {
@@ -243,7 +230,7 @@ export function useWorkspace() {
     (
       updates: Array<{ id: string; selections: SelectionShape[] }>,
       label: string,
-      options: { recordHistory?: boolean; fromDetection?: boolean } = {},
+      options: { recordHistory?: boolean } = {},
     ): number => {
       if (updates.length === 0) return 0;
       const byId = new Map(updates.map((update) => [update.id, update.selections]));
@@ -260,7 +247,6 @@ export function useWorkspace() {
         }
         changedCount += 1;
         if (item.id === currentIdRef.current) currentAffected = true;
-        const wasDetecting = item.detection === 'running';
         return {
           ...item,
           selections,
@@ -270,9 +256,6 @@ export function useWorkspace() {
           progress: undefined,
           progressStage: undefined,
           autoSelectionCount: selections.filter((shape) => shape.origin === 'auto').length,
-          detection: wasDetecting ? 'done' : item.detection,
-          detectionMessage:
-            wasDetecting && !options.fromDetection ? '已切换为手动选区。' : item.detectionMessage,
         } satisfies ImageItem;
       });
 
@@ -285,138 +268,6 @@ export function useWorkspace() {
       return changedCount;
     },
     [changeView, commitItems, pushHistory],
-  );
-
-  const applyDetectorResult = useCallback(
-    (
-      itemId: string,
-      candidates: WatermarkCandidate[],
-      detectionWidth: number,
-      detectionHeight: number,
-    ) => {
-      const item = itemsRef.current.find((candidate) => candidate.id === itemId);
-      if (!item || item.detection !== 'running' || item.selections.length > 0 || item.result) return;
-      const selections = candidatesToSelections(
-        candidates,
-        detectionWidth,
-        detectionHeight,
-        item.width,
-        item.height,
-      );
-      const message = selections.length
-        ? `已标出 ${selections.length} 处疑似水印，请确认、清除或补充选区后再处理。`
-        : '未发现高置信度水印候选，请手动框选或涂抹水印区域。';
-      commitItems((previous) =>
-        previous.map((candidate) =>
-          candidate.id === itemId &&
-          candidate.detection === 'running' &&
-          candidate.selections.length === 0 &&
-          !candidate.result
-            ? {
-                ...candidate,
-                selections,
-                selectionVersion: candidate.selectionVersion + 1,
-                detection: 'done' as const,
-                detectionMessage: message,
-                autoSelectionCount: selections.length,
-              }
-            : candidate,
-        ),
-      );
-    },
-    [commitItems],
-  );
-
-  const markDetectionError = useCallback(
-    (itemId: string) => {
-      commitItems((previous) =>
-        previous.map((item) =>
-          item.id === itemId && item.detection === 'running'
-            ? {
-                ...item,
-                detection: 'error' as const,
-                detectionMessage: '自动识别暂不可用，请手动框选或涂抹水印区域。',
-              }
-            : item,
-        ),
-      );
-    },
-    [commitItems],
-  );
-
-  const ensureDetectorWorker = useCallback((): Worker => {
-    if (detectorWorkerRef.current) return detectorWorkerRef.current;
-    const worker = new Worker(new URL('../workers/detector.worker.ts', import.meta.url), {
-      type: 'module',
-    });
-    worker.onmessage = (event: MessageEvent<EngineResponse>) => {
-      const message = event.data;
-      const pending = pendingDetectorRef.current;
-      if (!pending || message.jobId !== pending.jobId) return;
-      if (message.type === 'detect-result') {
-        pendingDetectorRef.current = null;
-        pending.resolve(message.candidates);
-      } else if (message.type === 'error') {
-        pendingDetectorRef.current = null;
-        pending.reject(new EngineJobError(message.code, message.message));
-      }
-    };
-    worker.onerror = (event) => {
-      const pending = pendingDetectorRef.current;
-      pendingDetectorRef.current = null;
-      worker.terminate();
-      detectorWorkerRef.current = null;
-      pending?.reject(new Error(event.message || '自动识别组件加载失败'));
-    };
-    detectorWorkerRef.current = worker;
-    return worker;
-  }, []);
-
-  const runDetector = useCallback(
-    (bitmap: DetectionBitmap, itemId: string): Promise<WatermarkCandidate[]> => {
-      return new Promise((resolve, reject) => {
-        const worker = ensureDetectorWorker();
-        const jobId = makeId('detect');
-        pendingDetectorRef.current = { jobId, resolve, reject, itemId };
-        const data = bitmap.data.buffer as ArrayBuffer;
-        worker.postMessage(
-          {
-            type: 'detect',
-            jobId,
-            imageData: data,
-            width: bitmap.width,
-            height: bitmap.height,
-            modelUrl: assetUrl('models/watermark-detector-yolo26.onnx'),
-            wasmBaseUrl: assetUrl('ort/'),
-          },
-          [data],
-        );
-      });
-    },
-    [ensureDetectorWorker],
-  );
-
-  const enqueueDetection = useCallback(
-    (itemId: string, bitmap: DetectionBitmap) => {
-      detectionDimsRef.current.set(itemId, { width: bitmap.width, height: bitmap.height });
-      detectionChainRef.current = detectionChainRef.current
-        .then(async () => {
-          const item = itemsRef.current.find((candidate) => candidate.id === itemId);
-          if (!item || item.detection !== 'running' || item.id !== itemId) return;
-          try {
-            const candidates = await runDetector(bitmap, itemId);
-            const latest = itemsRef.current.find((candidate) => candidate.id === itemId);
-            if (!latest || latest.detection !== 'running') return;
-            applyDetectorResult(itemId, candidates, bitmap.width, bitmap.height);
-          } catch {
-            markDetectionError(itemId);
-          }
-        })
-        .catch(() => {
-          // Keep the queue alive; individual failures were handled above.
-        });
-    },
-    [applyDetectorResult, markDetectionError, runDetector],
   );
 
   const removeItem = useCallback(
@@ -434,7 +285,6 @@ export function useWorkspace() {
       releaseResultUrls(item);
       URL.revokeObjectURL(item.blobUrl);
       URL.revokeObjectURL(item.thumbUrl);
-      detectionDimsRef.current.delete(id);
       const oldIndex = itemsRef.current.findIndex((candidate) => candidate.id === id);
       const remaining = itemsRef.current.filter((candidate) => candidate.id !== id);
       commitItems(() => remaining);
@@ -502,8 +352,8 @@ export function useWorkspace() {
             selections: [],
             selectionVersion: 0,
             checked: true,
-            detection: 'running',
-            detectionMessage: '正在自动识别疑似水印…',
+            detection: 'idle',
+            detectionMessage: '',
             autoSelectionCount: 0,
           };
           commitItems((previous) => [...previous, item]);
@@ -512,7 +362,6 @@ export function useWorkspace() {
             setCurrentIdState(id);
             changeView('edit');
           }
-          enqueueDetection(id, prepared.detection);
           added += 1;
         } catch (error) {
           toast(`${file.name || '这个文件'}：${friendlyImportError(error)}`, 'error');
@@ -526,7 +375,7 @@ export function useWorkspace() {
         toast(added === 1 ? '已添加图片，全部处理只在你的浏览器内进行。' : `已添加 ${added} 张图片，全部处理只在你的浏览器内进行。`, 'success');
       }
     },
-    [changeView, commitItems, enqueueDetection, toast],
+    [changeView, commitItems, toast],
   );
 
   const toggleChecked = useCallback(
@@ -1083,8 +932,6 @@ export function useWorkspace() {
 
   useEffect(() => {
     return () => {
-      detectorWorkerRef.current?.terminate();
-      detectorWorkerRef.current = null;
       for (const job of activeRepairJobsRef.current.values()) job.worker.terminate();
       activeRepairJobsRef.current.clear();
       for (const item of itemsRef.current) {
